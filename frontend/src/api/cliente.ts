@@ -1,7 +1,4 @@
-const TIMEOUT_LEITURA_MS = 3_000;
-// Rotas que rodam modelo/pandas (previsão, análise) podem levar vários
-// segundos na primeira chamada fria; elas recebem este timeout maior via opcoes.
-export const TIMEOUT_LEITURA_LONGO_MS = 20_000;
+const TIMEOUT_LEITURA_MS = 15_000;
 const TIMEOUT_ENVIO_MS = 60_000;
 
 export class ErroDaApi extends Error {

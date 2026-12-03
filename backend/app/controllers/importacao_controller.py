@@ -1,8 +1,9 @@
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, BackgroundTasks, UploadFile, File, Form, HTTPException
 from app.services.importacao_service import ler_memoria_massa
 from app.repositories.medicoes_repository import salvar_medicoes
 from datetime import datetime, timezone
 from app.services.configuracao_service import obter_configuracao, atualizar_configuracao
+from app.services import previsao_service
 
 
 
@@ -10,6 +11,7 @@ router = APIRouter()
 
 @router.post("/importacao/memoria-massa")
 async def importar_memoria_massa(
+    background: BackgroundTasks,
     arquivo: UploadFile = File(...),
     nome_predio: str = Form(...),
     demanda_contratada: float = Form(...),
@@ -63,7 +65,8 @@ async def importar_memoria_massa(
 
     atualizar_configuracao(nova_configuracao)
 
-    
+    background.add_task(previsao_service.preaquecer_cache)
+
     return {
         "mensagem": "Arquivo recebido e salvo com sucesso",
         "Nome_predio": nome_predio,

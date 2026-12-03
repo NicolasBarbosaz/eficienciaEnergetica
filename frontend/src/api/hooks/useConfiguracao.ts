@@ -10,9 +10,14 @@ import type {
 } from '@/api/tipos';
 
 export const CHAVE_CONFIG = ['configuracao'] as const;
+// Dados "crus" vindos do backend — refetch silencioso é OK.
 export const CHAVES_INVALIDADAS_AO_SALVAR = [
   ['configuracao'],
   ['medicoes'],
+] as const;
+// Derivados de previsão/análise/alertas — devem voltar ao estado inicial
+// (loading) ao trocar de fonte, para não mostrar resultado do arquivo anterior.
+export const CHAVES_RESETADAS_AO_SALVAR = [
   ['analise'],
   ['previsao'],
   ['alertas'],
@@ -70,6 +75,9 @@ export function useSalvarConfiguracao() {
     onSuccess: () => {
       for (const chave of CHAVES_INVALIDADAS_AO_SALVAR) {
         qc.invalidateQueries({ queryKey: chave });
+      }
+      for (const chave of CHAVES_RESETADAS_AO_SALVAR) {
+        qc.resetQueries({ queryKey: chave });
       }
     },
   });
