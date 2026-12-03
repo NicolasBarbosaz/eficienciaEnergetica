@@ -4,7 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ErroDaApi, ErroDeRede, ErroDeTimeout, chamar } from '@/api/cliente';
 import type { MedicoesResumo } from '@/api/tipos';
-import { CHAVES_INVALIDADAS_AO_SALVAR } from './useConfiguracao';
+import {
+  CHAVES_INVALIDADAS_AO_SALVAR,
+  CHAVES_RESETADAS_AO_SALVAR,
+} from './useConfiguracao';
 
 export const CHAVE_MEDICOES = ['medicoes'] as const;
 
@@ -41,6 +44,9 @@ export function useMedicoesResumo() {
 function invalidarTudo(qc: ReturnType<typeof useQueryClient>) {
   for (const chave of CHAVES_INVALIDADAS_AO_SALVAR) {
     qc.invalidateQueries({ queryKey: chave });
+  }
+  for (const chave of CHAVES_RESETADAS_AO_SALVAR) {
+    qc.resetQueries({ queryKey: chave });
   }
 }
 
