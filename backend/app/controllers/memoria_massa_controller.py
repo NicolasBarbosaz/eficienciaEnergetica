@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from app.repositories.medicoes_repository import listar_medicoes
 from app.services import alertas_mensais_service, analise_service, previsao_service
@@ -9,8 +9,10 @@ router = APIRouter()
 
 
 @router.post("/medicoes/exemplo")
-def importar_exemplo_memoria_massa():
-    return importar_exemplo()
+def importar_exemplo_memoria_massa(background: BackgroundTasks):
+    resposta = importar_exemplo()
+    background.add_task(previsao_service.preaquecer_cache)
+    return resposta
 
 
 @router.get("/medicoes/resumo")

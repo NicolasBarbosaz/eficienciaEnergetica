@@ -1,3 +1,4 @@
+import logging
 import os
 from pathlib import Path
 
@@ -12,6 +13,8 @@ from app.services.analise_service import (
     situacao,
 )
 
+
+logger = logging.getLogger(__name__)
 
 FEATURES = ['hora', 'dia_semana', 'mes', 'fim_de_semana', 'lag_1h', 'lag_24h', 'lag_168h', 'media_24h']
 
@@ -68,6 +71,20 @@ def previsao_proximo_mes(serie, config):
 
     _cache_previsao[chave] = resposta
     return resposta
+
+
+def preaquecer_cache():
+    """Preenche o cache de previsão em background. Silencia erros (apenas loga)."""
+    try:
+        from app.repositories.medicoes_repository import listar_medicoes
+        from app.services.configuracao_service import obter_configuracao
+        serie = listar_medicoes()
+        config = obter_configuracao()
+        if serie is None or serie.empty or config is None:
+            return
+        previsao_proximo_mes(serie, config)
+    except Exception:
+        logger.exception("Falha ao pré-aquecer cache de previsão")
 
 
 # --- Cópia direta de referencia.py (seção 5.4) ---

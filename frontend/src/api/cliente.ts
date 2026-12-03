@@ -1,4 +1,4 @@
-const TIMEOUT_LEITURA_MS = 3_000;
+const TIMEOUT_LEITURA_MS = 15_000;
 const TIMEOUT_ENVIO_MS = 60_000;
 
 export class ErroDaApi extends Error {
