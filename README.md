@@ -1,114 +1,196 @@
-# Antevê
+# ⚡ Antevê
 
-> Veja o pico antes da multa.
+> **Veja o pico antes da multa.**
 
-Ajuda empresas do Grupo A a não pagar multa por ultrapassagem de demanda:
-leia o arquivo de memória de massa, mostre quanto se perdeu com multas, quais
-os meses e horários com pico, qual contrato custa menos e qual o risco do
-próximo mês.
+O **Antevê** é uma aplicação web de análise e previsão de demanda elétrica, desenvolvida para apoiar empresas do **Grupo A** no acompanhamento do consumo e no controle dos custos relacionados à ultrapassagem de demanda contratada.
 
-## Organização
+A partir da importação de arquivos de memória de massa, o sistema organiza as medições, identifica períodos críticos, estima os custos de ultrapassagem e utiliza modelos de Machine Learning para projetar o comportamento típico da demanda no mês seguinte. Também oferece um simulador para comparar contratos e avaliar alternativas de custo.
 
-```
+<p align="center">
+  <a href="http://13.184.238.6:3000"><strong>🚀 Acessar demonstração online</strong></a>
+</p>
+
+## 📌 Visão geral
+
+Empresas do Grupo A contratam uma demanda de energia junto à distribuidora. Quando a potência medida ultrapassa o limite permitido, podem ocorrer cobranças adicionais. Por isso, acompanhar apenas o consumo total não é suficiente: é necessário entender os picos de potência, quando acontecem e como afetam a fatura.
+
+O Antevê transforma os registros da memória de massa em informações para apoiar essa análise. O usuário pode importar os dados, configurar os parâmetros do contrato e acompanhar indicadores, gráficos, alertas e simulações em uma única interface.
+
+## ✨ Funcionalidades
+
+- **Importação de memória de massa:** leitura e validação de arquivos CSV, incluindo formatos de distribuidora tratados pela aplicação e arquivo de exemplo.
+- **Painel de indicadores:** resumo do período, consumo, maior demanda registrada, meses com ultrapassagem e estimativa dos custos.
+- **Análise mensal:** comparação entre demanda contratada, pico registrado e limite de tolerância, com identificação dos meses dentro do contrato, acima da contratada ou com multa.
+- **Análise de picos:** visualização da distribuição dos picos e dos horários de maior demanda.
+- **Previsão de demanda:** estimativa do consumo e do pico típico do próximo mês por meio de modelos LightGBM.
+- **Análise de risco:** classificação do risco de ultrapassagem considerando a previsão e o histórico do mesmo mês em anos anteriores.
+- **Simulador de contrato:** comparação de diferentes valores de demanda contratada, custos estimados, multas e economia potencial.
+- **Alertas e recomendações:** destaque para situações que merecem atenção com base nos dados analisados.
+- **Configurações:** ajuste da demanda contratada, tarifa e parâmetros utilizados nos cálculos.
+
+## 🧠 Machine Learning e previsão de demanda
+
+O módulo de previsão utiliza **LightGBM**, uma biblioteca de Gradient Boosting baseada em árvores de decisão. O projeto disponibiliza três modelos:
+
+| Modelo | Finalidade |
+|---|---|
+| `modelo_lgbm.txt` | Estimativa central da demanda. |
+| `modelo_p10.txt` | Estimativa do quantil de 10%, usada na faixa inferior. |
+| `modelo_p90.txt` | Estimativa do quantil de 90%, usada na faixa superior. |
+
+A previsão é feita hora a hora. Para estimar cada ponto, o modelo recebe variáveis temporais e informações derivadas do histórico:
+
+- hora do dia, dia da semana e mês;
+- indicação de fim de semana;
+- demanda registrada 1, 24 e 168 horas antes;
+- média das últimas 24 horas.
+
+Os modelos foram treinados com dados reais de medição do conjunto **Building Data Genome 2 (BDG2)**, utilizando o edifício `Bobcat_office_Melody`. O período de treinamento documentado vai de janeiro de 2016 a junho de 2017, e o período de teste, não utilizado no treinamento, vai de julho a dezembro de 2017.
+
+Na avaliação documentada para previsão da próxima hora, o modelo apresentou erro médio de **2,76 kW (MAPE de 6,0%)**. Os modelos P10 e P90 também permitem apresentar uma faixa estimada, em vez de somente um valor central.
+
+**Como o risco é calculado:** a previsão do modelo representa o comportamento típico esperado e não garante a antecipação de picos súbitos. Por isso, a classificação de risco do próximo mês também considera a frequência de ultrapassagens observada para aquele mesmo mês no histórico importado. Essa combinação evita tratar a previsão isoladamente como garantia contra multas.
+
+> Os resultados do modelo refletem a base e o período de avaliação documentados. O desempenho pode variar conforme as características e a qualidade dos dados fornecidos por cada instalação.
+
+Mais detalhes técnicos estão em [`backend/model/README.md`](backend/model/README.md).
+
+## 🛠️ Tecnologias utilizadas
+
+### Backend e processamento de dados
+
+| Tecnologia | Utilização no projeto |
+|---|---|
+| **Python 3.13** | Linguagem utilizada na implementação do backend e das rotinas de análise. |
+| **FastAPI** | Construção da API REST que disponibiliza os recursos de configuração, importação, análise, previsão e alertas. |
+| **Pandas** | Leitura, tratamento, organização e análise das séries temporais de medições. |
+| **LightGBM** | Treinamento e execução dos modelos de Machine Learning usados na previsão de demanda. |
+| **Uvicorn** | Servidor ASGI responsável por executar a aplicação FastAPI. |
+
+### Frontend e visualização
+
+| Tecnologia | Utilização no projeto |
+|---|---|
+| **Next.js 16** | Estrutura da aplicação web, com App Router. |
+| **React 19** | Construção da interface por componentes. |
+| **TypeScript** | Tipagem estática para organizar dados, propriedades e interações da aplicação. |
+| **Tailwind CSS 4** | Estilização e construção do layout responsivo. |
+| **Recharts** | Construção dos gráficos de consumo, demanda, picos e simulações. |
+| **TanStack Query** | Gerenciamento das consultas à API e dos estados de carregamento e atualização dos dados. |
+| **Vitest** | Execução dos testes automatizados do frontend. |
+
+### Infraestrutura e testes
+
+- **Docker e Docker Compose:** empacotamento e execução do frontend e backend em serviços separados, com comunicação pela rede interna do Compose.
+- **Pytest:** testes automatizados do backend.
+- **pytest-bdd:** cenários de teste escritos no formato Behavior-Driven Development (BDD).
+- **HTTPX:** suporte aos testes das rotas da API.
+
+## 🏗️ Organização e arquitetura
+
+O projeto separa a interface da lógica de processamento, mantendo responsabilidades distintas entre frontend e backend.
+
+```text
 eficienciaEnergetica/
-  backend/   FastAPI (Nicolas) + nossos módulos de configuração, análise, previsão e alertas
-  frontend/  Next.js (App Router + TypeScript + Tailwind + Recharts + TanStack Query)
+├── backend/
+│   ├── app/
+│   │   ├── controllers/   # Endpoints e entrada das requisições
+│   │   ├── services/      # Regras de negócio, análise e previsão
+│   │   └── repositories/  # Leitura e persistência dos dados
+│   ├── data/              # Dados e configurações da aplicação
+│   ├── exemplos/          # Arquivos de memória de massa para demonstração
+│   ├── model/             # Modelos LightGBM e documentação
+│   └── tests/             # Testes unitários e cenários BDD
+│
+├── frontend/
+│   ├── src/
+│   │   ├── app/           # Rotas e páginas (Next.js App Router)
+│   │   ├── components/    # Componentes reutilizáveis e gráficos
+│   │   ├── telas/         # Telas e composição das funcionalidades
+│   │   └── api/           # Cliente HTTP, tipos e hooks de consulta
+│   └── docs/              # Especificações e protótipos
+│
+└── docker-compose.yml
 ```
 
-A especificação completa está em [`frontend/docs/frontend-spec.md`](frontend/docs/frontend-spec.md).
-Os `.dc.html` em `frontend/docs/prototipo/` são a referência visual do design
-(não abrem diretamente no navegador — veja o [LEIA-ME](frontend/docs/prototipo/LEIA-ME.md)).
+**Fluxo simplificado:** o usuário importa a memória de massa pela interface Next.js; o frontend envia os dados à API FastAPI; o backend valida e processa as medições com Pandas, executa as regras de análise e consulta os modelos LightGBM quando necessário. Os resultados retornam à interface para apresentação em indicadores, gráficos, alertas e simulações.
 
-## Como rodar
+## 🐳 Como executar com Docker
 
 ### Pré-requisitos
 
-- **Python 3.13** (os `.pyc` do Nicolas são cp313; os modelos LightGBM só abrem
-  com versões compatíveis — `backend/requirements.txt` fixa).
-- **Node.js 20+** com npm.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) ou Docker Engine com Docker Compose.
+- Git.
 
-### Backend
-
-```bash
-cd backend
-py -3.13 -m venv .venv
-.\.venv\Scripts\activate         # PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-pytest -q                        # confere a suíte (40 testes)
-```
-
-Para subir o servidor sozinho:
+### 1. Clone o repositório
 
 ```bash
-uvicorn app.main:app --reload    # http://localhost:8000
+git clone https://github.com/NicolasBarbosaz/eficienciaEnergetica.git
+cd eficienciaEnergetica
 ```
 
-### Frontend
+### 2. Inicie os serviços
+
+Na raiz do projeto, execute:
 
 ```bash
-cd frontend
-npm install
-npm run dev                      # Next em http://localhost:3000
+docker compose up --build
 ```
 
-Variáveis em `frontend/.env.local` (o `.env.example` traz o modelo):
+O Compose constrói e inicia os dois serviços. O frontend depende do health check da API, evitando iniciar antes de o backend estar saudável.
 
-- `API_URL` — endereço do backend. Padrão: `http://localhost:8000`.
-- `NEXT_PUBLIC_DEMO=true` — liga a barra de demonstração no painel.
+### 3. Acesse a aplicação
 
-### Os dois juntos
+| Serviço | Endereço |
+|---|---|
+| Aplicação web | http://localhost:3000 |
+| Documentação interativa da API | http://localhost:8000/docs |
+| Especificação OpenAPI | http://localhost:8000/openapi.json |
 
-Com o ambiente do backend ativado:
+Para executar em segundo plano:
 
 ```bash
-cd frontend
-npm run dev:tudo          # sobe FastAPI --reload e Next dev em paralelo
+docker compose up --build -d
 ```
 
-Para zerar o estado de demonstração (apaga `configuracao.json`, `medicoes.csv`
-e `medicoes_info.json`):
+Para acompanhar os logs:
 
 ```bash
-npm run demo:zerar
+docker compose logs -f
 ```
 
-Para a apresentação (sem `--reload`, com build pronto):
+Para parar os serviços:
 
 ```bash
-npm run build             # roda uma vez antes (o next/font baixa a fonte)
-npm run apresentacao      # na hora: sobe FastAPI e Next start
+docker compose down
 ```
 
-## Roteiro da apresentação
+Os dados persistentes ficam no volume Docker `anteve_dados`. O comando `docker compose down` preserva esse volume. Para removê-lo junto com os contêineres, use `docker compose down -v` — isso apaga os dados persistidos.
 
-1. `npm run demo:zerar` e `npm run apresentacao`; abra `http://localhost:3000`.
-   O app abre no modo do sistema; escolha claro/escuro pelo botão do cabeçalho
-   antes de começar (em projetor, o claro costuma ler melhor).
-2. **Configurações**: digite 80 kW e R$ 12,89. O limite de 84 kW aparece
-   enquanto digita. Mostre o IoT como "Em breve".
-3. **Envio**: arraste `backend/exemplos/memoria_massa_bobcat.csv` (formato da
-   distribuidora, como o cliente baixaria). Para mostrar que aceita os dois
-   formatos, arraste também `memoria_massa_bobcat_importacao.csv`: os números
-   não mudam. Se arrastar der problema, use o botão **Usar arquivo de exemplo**.
-4. **Painel**:
-   - Quanto o prédio perdeu com multas e em quantos meses.
-   - Picos por mês.
-   - Previsão do próximo mês (pico típico pelo modelo LightGBM, risco pelo
-     histórico).
-   - Mapa dos horários de pico.
-   - Recomendações.
-   - Alternar modo claro/escuro pelo botão do cabeçalho.
-5. **Contrato ideal**: brinque com o simulador; mostre o recomendado e quanto
-   custa zerar as multas.
-6. **Ao vivo**: mude a contratada para 90 kW em Configurações e volte ao
-   painel — o limite e os valores atualizam em toda a UI.
-7. **Alertas**: abra o alerta de risco do próximo mês.
-8. **Parte teórica**: o modo IoT, com o protótipo. Contra o pico súbito, o que
-   funciona é reagir em minutos, cortando carga antes de o intervalo de 15
-   minutos fechar. Nessa fase, o aviso chegaria na hora, como notificação.
+## 🧪 Testes
 
-## Testes
+**Backend** — na pasta `backend`, com as dependências instaladas:
 
-- Backend: `cd backend && pytest -q` (40 testes — rotas existentes, configuração,
-  medições, análise, previsão, alertas e os dois formatos de importação).
-- Frontend: `cd frontend && npm run lint && npm run build && npm test`.
+```bash
+pytest -q
+```
+
+**Frontend** — na pasta `frontend`:
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+Os testes do projeto cobrem funcionalidades como importação e validação de arquivos, configuração de demanda, indicadores, estimativa de custos, análise, previsão e alertas.
+
+## 📚 Documentação adicional
+
+- [`backend/model/README.md`](backend/model/README.md) — dados utilizados, treinamento, variáveis de entrada, avaliação e limitações dos modelos.
+- [`frontend/docs/frontend-spec.md`](frontend/docs/frontend-spec.md) — especificação do frontend.
+- [`frontend/docs/prototipo/LEIA-ME.md`](frontend/docs/prototipo/LEIA-ME.md) — orientações sobre os protótipos visuais.
+
+---
+
+Desenvolvido como projeto acadêmico de eficiência energética, integrando desenvolvimento web, processamento de dados e Machine Learning para apoiar a tomada de decisão sobre demanda elétrica.
